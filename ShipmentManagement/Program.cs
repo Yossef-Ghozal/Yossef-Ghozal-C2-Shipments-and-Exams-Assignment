@@ -41,4 +41,31 @@ do
 
 } while (!isValidShipmentReference);
 
-Console.WriteLine(shipmentReference);
+// ================ 02 - Customer Name ================ \\
+
+string customerName;
+bool isValidCustomerName;
+
+do
+{
+    Console.Write("Customer name: ");
+
+    customerName = (Console.ReadLine() ?? string.Empty).Trim();
+
+    isValidCustomerName = customerName.Length > 0;
+
+    foreach (char character in customerName)
+    {
+        if (!char.IsLetter(character) && character != ' ')
+        {
+            isValidCustomerName = false;
+            break;
+        }
+    }
+
+    if (!isValidCustomerName)
+    {
+        Console.WriteLine("Invalid name. Use letters and spaces only.");
+    }
+
+} while (!isValidCustomerName);
