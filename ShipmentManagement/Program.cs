@@ -184,6 +184,27 @@ const string RegistrationDateTimeFormat = "yyyy-MM-dd HH:mm";
 
 DateTime registrationDateTime;
 
+string GetCenterTimeZoneId(string centerName)
+{
+    switch (centerName)
+    {
+        case "Berlin":
+            return "Europe/Berlin";
+
+        case "Cairo":
+            return "Africa/Cairo";
+
+        case "Dubai":
+            return "Asia/Dubai";
+
+        default:
+            return string.Empty;
+    }
+}
+
+TimeZoneInfo originTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
+    GetCenterTimeZoneId(originCenter));
+
 while (true)
 {
     Console.Write("Registration date (yyyy-MM-dd): ");
@@ -210,6 +231,18 @@ while (true)
         continue;
     }
 
+    if (originTimeZone.IsInvalidTime(registrationDateTime))
+    {
+        Console.WriteLine("This time does not exist. Enter another time.");
+        continue;
+    }
+
+    if (originTimeZone.IsAmbiguousTime(registrationDateTime))
+    {
+        Console.WriteLine("This time happens twice. Enter another time.");
+        continue;
+    }
+    
     break;
 }
 
