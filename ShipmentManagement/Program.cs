@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using System.Globalization;
 
 // ================ 01 - Shipment Reference ================ \\
 
@@ -176,4 +177,39 @@ do
     }
 
 } while (shipmentCategory == string.Empty);
+
+// ================ 04 - Registration Date and Time ================ \\
+
+const string RegistrationDateTimeFormat = "yyyy-MM-dd HH:mm";
+
+DateTime registrationDateTime;
+
+while (true)
+{
+    Console.Write("Registration date (yyyy-MM-dd): ");
+    string registrationDateInput =
+        (Console.ReadLine() ?? string.Empty).Trim();
+
+    Console.Write("Registration time (HH:mm): ");
+    string registrationTimeInput =
+        (Console.ReadLine() ?? string.Empty).Trim();
+
+    string registrationDateTimeInput =
+        $"{registrationDateInput} {registrationTimeInput}";
+
+    bool isNotValid = !DateTime.TryParseExact(
+        registrationDateTimeInput,
+        RegistrationDateTimeFormat,
+        CultureInfo.InvariantCulture,
+        DateTimeStyles.None,
+        out registrationDateTime);
+    
+    if (isNotValid)
+    {
+        Console.WriteLine("Invalid date or time.");
+        continue;
+    }
+
+    break;
+}
 
