@@ -246,3 +246,80 @@ while (true)
     break;
 }
 
+// ================ 05 - Dispatch Calculation ================ \\
+
+TimeSpan originOpeningTime;
+TimeSpan originCutoffTime;
+
+switch (originCenter)
+{
+    case "Cairo":
+        originOpeningTime = TimeSpan.FromHours(9);
+        originCutoffTime = TimeSpan.FromHours(14);
+        break;
+
+    case "Dubai":
+        originOpeningTime = TimeSpan.FromHours(8);
+        originCutoffTime = TimeSpan.FromHours(16);
+        break;
+
+    default:
+        originOpeningTime = TimeSpan.FromHours(8);
+        originCutoffTime = TimeSpan.FromHours(15);
+        break;
+}
+
+
+bool IsWorkingDay(string centerName, DayOfWeek dayOfWeek)
+{
+    switch (centerName)
+    {
+        case "Berlin":
+            return dayOfWeek != DayOfWeek.Saturday &&
+                   dayOfWeek != DayOfWeek.Sunday;
+
+        case "Cairo":
+            return dayOfWeek != DayOfWeek.Friday &&
+                   dayOfWeek != DayOfWeek.Saturday;
+
+        case "Dubai":
+            return dayOfWeek != DayOfWeek.Sunday;
+
+        default:
+            return false;
+    }
+}
+
+
+DateTime dispatchDateTimeLocal = registrationDateTime;
+
+if (!IsWorkingDay(originCenter, registrationDateTime.DayOfWeek) ||
+    registrationDateTime.TimeOfDay > originCutoffTime)
+{
+    do
+    {
+        dispatchDateTimeLocal = dispatchDateTimeLocal.Date.AddDays(1);
+
+    } while (!IsWorkingDay(originCenter, dispatchDateTimeLocal.DayOfWeek));
+
+    dispatchDateTimeLocal = dispatchDateTimeLocal.Date.Add(originOpeningTime);
+}
+else if (registrationDateTime.TimeOfDay < originOpeningTime)
+{
+    dispatchDateTimeLocal = registrationDateTime.Date.Add(originOpeningTime);
+}
+
+// ================ 05 - Dispatch Time Conversion ================ \\
+
+TimeZoneInfo destinationTimeZone =
+    TimeZoneInfo.FindSystemTimeZoneById(
+        GetCenterTimeZoneId(destinationCenter));
+
+DateTime dispatchDateTimeUtc =
+    TimeZoneInfo.ConvertTimeToUtc(
+        dispatchDateTimeLocal, originTimeZone);
+
+DateTime destinationDispatchDateTime =
+    TimeZoneInfo.ConvertTimeFromUtc(
+        dispatchDateTimeUtc, destinationTimeZone);
+
