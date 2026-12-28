@@ -149,3 +149,31 @@ do
     }
 
 } while (destinationCenter == string.Empty || destinationCenter == originCenter);
+
+// ================ 03 - Shipment Category ================ \\
+
+string shipmentCategory;
+
+do
+{
+    Console.Write("Category (Express / Standard / Heavy Cargo): ");
+
+    shipmentCategory = (Console.ReadLine() ?? string.Empty)
+        .Trim()
+        .ToUpperInvariant();
+
+    shipmentCategory = shipmentCategory switch
+    {
+        "EXPRESS" => "Express",
+        "STANDARD" => "Standard",
+        "HEAVY CARGO" => "Heavy Cargo",
+        _ => string.Empty
+    };
+
+    if (shipmentCategory == string.Empty)
+    {
+        Console.WriteLine("Unknown category.");
+    }
+
+} while (shipmentCategory == string.Empty);
+
