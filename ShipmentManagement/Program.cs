@@ -1,5 +1,8 @@
-﻿using System.Text;
+﻿#nullable enable
+
+using System;
 using System.Globalization;
+using System.Text;
 
 // ================ 09 - Daily Summary Variables ================ \\
 
@@ -12,7 +15,42 @@ int overdueShipmentCount = 0;
 int deliveredOnTimeShipmentCount = 0;
 int deliveredLateShipmentCount = 0;
 
-double totalTripMinutes = 0;
+long totalTripMinutes = 0;
+
+// ================ 04 - Time Zone Setup ================ \\
+
+const string RegistrationDateTimeFormat = "yyyy-MM-dd HH:mm";
+
+TimeZoneInfo berlinTimeZone;
+TimeZoneInfo cairoTimeZone;
+TimeZoneInfo dubaiTimeZone;
+
+try
+{
+    berlinTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+    cairoTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo");
+    dubaiTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Dubai");
+}
+catch (TimeZoneNotFoundException)
+{
+    Console.WriteLine("Required time zone data is not available on this system.");
+    return;
+}
+catch (InvalidTimeZoneException)
+{
+    Console.WriteLine("Required time zone data is invalid on this system.");
+    return;
+}
+catch (System.Security.SecurityException)
+{
+    Console.WriteLine("Access to required time zone data is denied.");
+    return;
+}
+
+// ================ 07 - Fixed Current Time ================ \\
+
+DateTime currentDateTimeUtc = new DateTime(
+    2026, 12, 24, 15, 0, 0, DateTimeKind.Utc);
 
 // ================ 09 - Shipment Processing Loop ================ \\
 
@@ -28,11 +66,13 @@ while (true)
 
     do
     {
-        Console.Write("Shipment reference: ");
+        if (!TryReadInput("Shipment reference: ", out shipmentReference))
+        {
+            PrintDailySummary();
+            return;
+        }
 
-        shipmentReference = (Console.ReadLine() ?? string.Empty)
-            .Trim()
-            .ToUpperInvariant();
+        shipmentReference = shipmentReference.ToUpperInvariant();
 
         isValidShipmentReference =
             shipmentReference.Length == ShipmentReferenceLength &&
@@ -68,9 +108,11 @@ while (true)
 
     do
     {
-        Console.Write("Customer name: ");
-
-        customerName = (Console.ReadLine() ?? string.Empty).Trim();
+        if (!TryReadInput("Customer name: ", out customerName))
+        {
+            PrintDailySummary();
+            return;
+        }
 
         isValidCustomerName = customerName.Length > 0;
 
@@ -126,22 +168,15 @@ while (true)
     string originCenter;
     string destinationCenter;
 
-    string NormalizeCenterName(string centerName)
-    {
-        return centerName.Trim().ToUpperInvariant() switch
-        {
-            "BERLIN" => "Berlin",
-            "CAIRO" => "Cairo",
-            "DUBAI" => "Dubai",
-            _ => string.Empty
-        };
-    }
-
     do
     {
-        Console.Write("Origin: ");
+        if (!TryReadInput("Origin: ", out string originInput))
+        {
+            PrintDailySummary();
+            return;
+        }
 
-        originCenter = NormalizeCenterName(Console.ReadLine() ?? string.Empty);
+        originCenter = NormalizeCenterName(originInput);
 
         if (originCenter == string.Empty)
         {
@@ -150,12 +185,15 @@ while (true)
 
     } while (originCenter == string.Empty);
 
-
     do
     {
-        Console.Write("Destination: ");
+        if (!TryReadInput("Destination: ", out string destinationInput))
+        {
+            PrintDailySummary();
+            return;
+        }
 
-        destinationCenter = NormalizeCenterName( Console.ReadLine() ?? string.Empty );
+        destinationCenter = NormalizeCenterName(destinationInput);
 
         if (destinationCenter == string.Empty)
         {
@@ -174,19 +212,33 @@ while (true)
 
     do
     {
-        Console.Write("Category (Express / Standard / Heavy Cargo): ");
-
-        shipmentCategory = (Console.ReadLine() ?? string.Empty)
-            .Trim()
-            .ToUpperInvariant();
-
-        shipmentCategory = shipmentCategory switch
+        if (!TryReadInput("Category (Express / Standard / Heavy Cargo): ",
+                out shipmentCategory))
         {
-            "EXPRESS" => "Express",
-            "STANDARD" => "Standard",
-            "HEAVY CARGO" => "Heavy Cargo",
-            _ => string.Empty
-        };
+            PrintDailySummary();
+            return;
+        }
+
+        shipmentCategory = shipmentCategory.ToUpperInvariant();
+
+        switch (shipmentCategory)
+        {
+            case "EXPRESS":
+                shipmentCategory = "Express";
+                break;
+
+            case "STANDARD":
+                shipmentCategory = "Standard";
+                break;
+
+            case "HEAVY CARGO":
+                shipmentCategory = "Heavy Cargo";
+                break;
+
+            default:
+                shipmentCategory = string.Empty;
+                break;
+        }
 
         if (shipmentCategory == string.Empty)
         {
@@ -197,52 +249,44 @@ while (true)
 
     // ================ 04 - Registration Date and Time ================ \\
 
-    const string RegistrationDateTimeFormat = "yyyy-MM-dd HH:mm";
-
     DateTime registrationDateTime;
 
-    string GetCenterTimeZoneId(string centerName)
-    {
-        switch (centerName)
-        {
-            case "Berlin":
-                return "Europe/Berlin";
+    TimeZoneInfo originTimeZone = GetCenterTimeZone(originCenter);
+    TimeZoneInfo destinationTimeZone = GetCenterTimeZone(destinationCenter);
 
-            case "Cairo":
-                return "Africa/Cairo";
-
-            case "Dubai":
-                return "Asia/Dubai";
-
-            default:
-                return string.Empty;
-        }
-    }
-
-    TimeZoneInfo originTimeZone = TimeZoneInfo.FindSystemTimeZoneById(
-        GetCenterTimeZoneId(originCenter));
+    DateTime dispatchDateTimeLocal;
+    DateTime dispatchDateTimeUtc;
+    DateTime destinationDispatchDateTime;
+    DateTime deliveryDeadlineLocal;
+    DateTime deliveryDeadlineUtc;
 
     while (true)
     {
-        Console.Write("Registration date (yyyy-MM-dd): ");
-        string registrationDateInput =
-            (Console.ReadLine() ?? string.Empty).Trim();
+        if (!TryReadInput("Registration date (yyyy-MM-dd): ",
+                out string registrationDateInput))
+        {
+            PrintDailySummary();
+            return;
+        }
 
-        Console.Write("Registration time (HH:mm): ");
-        string registrationTimeInput =
-            (Console.ReadLine() ?? string.Empty).Trim();
+        if (!TryReadInput("Registration time (HH:mm): ",
+                out string registrationTimeInput))
+        {
+            PrintDailySummary();
+            return;
+        }
 
         string registrationDateTimeInput =
             $"{registrationDateInput} {registrationTimeInput}";
 
-        bool isNotValid = !DateTime.TryParseExact(
+        bool isValidRegistrationDateTime = DateTime.TryParseExact(
             registrationDateTimeInput,
             RegistrationDateTimeFormat,
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             out registrationDateTime);
 
-        if (isNotValid)
+        if (!isValidRegistrationDateTime)
         {
             Console.WriteLine("Invalid date or time.");
             continue;
@@ -260,147 +304,142 @@ while (true)
             continue;
         }
 
+        if (!TryConvertLocalToUtc(registrationDateTime, originTimeZone, out _))
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        // ================ 05 - Dispatch Calculation ================ \\
+
+        TimeSpan originOpeningTime;
+        TimeSpan originCutoffTime;
+
+        switch (originCenter)
+        {
+            case "Cairo":
+                originOpeningTime = TimeSpan.FromHours(9);
+                originCutoffTime = TimeSpan.FromHours(14);
+                break;
+
+            case "Dubai":
+                originOpeningTime = TimeSpan.FromHours(8);
+                originCutoffTime = TimeSpan.FromHours(16);
+                break;
+
+            default: // Berlin (validated in Task 03)
+                originOpeningTime = TimeSpan.FromHours(8);
+                originCutoffTime = TimeSpan.FromHours(15);
+                break;
+        }
+
+        dispatchDateTimeLocal = registrationDateTime;
+
+        try
+        {
+            if (!IsWorkingDay(originCenter, registrationDateTime.DayOfWeek) ||
+                registrationDateTime.TimeOfDay > originCutoffTime)
+            {
+                do
+                {
+                    dispatchDateTimeLocal = dispatchDateTimeLocal.Date.AddDays(1);
+                } while (!IsWorkingDay(originCenter, dispatchDateTimeLocal.DayOfWeek));
+
+                dispatchDateTimeLocal = dispatchDateTimeLocal.Date.Add(originOpeningTime);
+            }
+            else if (registrationDateTime.TimeOfDay < originOpeningTime)
+            {
+                dispatchDateTimeLocal = registrationDateTime.Date.Add(originOpeningTime);
+            }
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        // ================ 05 - Dispatch Time Conversion ================ \\
+
+        if (!TryConvertLocalToUtc(dispatchDateTimeLocal, originTimeZone,
+                out dispatchDateTimeUtc) ||
+            !TryConvertUtcToLocal(dispatchDateTimeUtc, destinationTimeZone,
+                out destinationDispatchDateTime))
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        // ================ 06 - Delivery Requirements ================ \\
+
+        int requiredDeliveryDays;
+        TimeSpan destinationClosingTime;
+
+        switch (shipmentCategory)
+        {
+            case "Express":
+                requiredDeliveryDays = 1;
+                break;
+
+            case "Standard":
+                requiredDeliveryDays = 3;
+                break;
+
+            default: // Heavy Cargo (validated in Task 03)
+                requiredDeliveryDays = 5;
+                break;
+        }
+
+        switch (destinationCenter)
+        {
+            case "Cairo":
+                destinationClosingTime = TimeSpan.FromHours(16);
+                break;
+
+            case "Dubai":
+                destinationClosingTime = TimeSpan.FromHours(18);
+                break;
+
+            default: // Berlin (validated in Task 03)
+                destinationClosingTime = TimeSpan.FromHours(17);
+                break;
+        }
+
+        // ================ 06 - Delivery Deadline Calculation ================ \\
+
+        deliveryDeadlineLocal = destinationDispatchDateTime.Date;
+        int countedWorkingDays = 0;
+
+        try
+        {
+            while (countedWorkingDays < requiredDeliveryDays)
+            {
+                deliveryDeadlineLocal = deliveryDeadlineLocal.AddDays(1);
+
+                if (IsWorkingDay(destinationCenter, deliveryDeadlineLocal.DayOfWeek))
+                {
+                    countedWorkingDays++;
+                }
+            }
+
+            deliveryDeadlineLocal = deliveryDeadlineLocal.Date.Add(destinationClosingTime);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        if (!TryConvertLocalToUtc(deliveryDeadlineLocal, destinationTimeZone,
+                out deliveryDeadlineUtc))
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
         break;
     }
 
-    // ================ 05 - Dispatch Calculation ================ \\
-
-    TimeSpan originOpeningTime;
-    TimeSpan originCutoffTime;
-
-    switch (originCenter)
-    {
-        case "Cairo":
-            originOpeningTime = TimeSpan.FromHours(9);
-            originCutoffTime = TimeSpan.FromHours(14);
-            break;
-
-        case "Dubai":
-            originOpeningTime = TimeSpan.FromHours(8);
-            originCutoffTime = TimeSpan.FromHours(16);
-            break;
-
-        default:
-            originOpeningTime = TimeSpan.FromHours(8);
-            originCutoffTime = TimeSpan.FromHours(15);
-            break;
-    }
-
-
-    bool IsWorkingDay(string centerName, DayOfWeek dayOfWeek)
-    {
-        switch (centerName)
-        {
-            case "Berlin":
-                return dayOfWeek != DayOfWeek.Saturday &&
-                       dayOfWeek != DayOfWeek.Sunday;
-
-            case "Cairo":
-                return dayOfWeek != DayOfWeek.Friday &&
-                       dayOfWeek != DayOfWeek.Saturday;
-
-            case "Dubai":
-                return dayOfWeek != DayOfWeek.Sunday;
-
-            default:
-                return false;
-        }
-    }
-
-
-    DateTime dispatchDateTimeLocal = registrationDateTime;
-
-    if (!IsWorkingDay(originCenter, registrationDateTime.DayOfWeek) ||
-        registrationDateTime.TimeOfDay > originCutoffTime)
-    {
-        do
-        {
-            dispatchDateTimeLocal = dispatchDateTimeLocal.Date.AddDays(1);
-
-        } while (!IsWorkingDay(originCenter, dispatchDateTimeLocal.DayOfWeek));
-
-        dispatchDateTimeLocal = dispatchDateTimeLocal.Date.Add(originOpeningTime);
-    }
-    else if (registrationDateTime.TimeOfDay < originOpeningTime)
-    {
-        dispatchDateTimeLocal = registrationDateTime.Date.Add(originOpeningTime);
-    }
-
-    // ================ 05 - Dispatch Time Conversion ================ \\
-
-    TimeZoneInfo destinationTimeZone =
-        TimeZoneInfo.FindSystemTimeZoneById(
-            GetCenterTimeZoneId(destinationCenter));
-
-    DateTime dispatchDateTimeUtc =
-        TimeZoneInfo.ConvertTimeToUtc(
-            dispatchDateTimeLocal, originTimeZone);
-
-    DateTime destinationDispatchDateTime =
-        TimeZoneInfo.ConvertTimeFromUtc(
-            dispatchDateTimeUtc, destinationTimeZone);
-
-    // ================ 06 - Delivery Requirements ================ \\
-
-    int requiredDeliveryDays;
-    TimeSpan destinationClosingTime;
-
-    switch (shipmentCategory)
-    {
-        case "Express":
-            requiredDeliveryDays = 1;
-            break;
-
-        case "Standard":
-            requiredDeliveryDays = 3;
-            break;
-
-        default:
-            requiredDeliveryDays = 5;
-            break;
-    }
-
-
-    switch (destinationCenter)
-    {
-        case "Cairo":
-            destinationClosingTime = TimeSpan.FromHours(16);
-            break;
-
-        case "Dubai":
-            destinationClosingTime = TimeSpan.FromHours(18);
-            break;
-
-        default:
-            destinationClosingTime = TimeSpan.FromHours(17);
-            break;
-    }
-
-    // ================ 06 - Delivery Deadline Calculation ================ \\
-
-    DateTime deliveryDeadlineLocal = destinationDispatchDateTime.Date;
-
-    int countedWorkingDays = 0;
-
-    while (countedWorkingDays < requiredDeliveryDays)
-    {
-        deliveryDeadlineLocal = deliveryDeadlineLocal.AddDays(1);
-
-        if (IsWorkingDay(destinationCenter, deliveryDeadlineLocal.DayOfWeek))
-        {
-            countedWorkingDays++;
-        }
-    }
-
-    deliveryDeadlineLocal = deliveryDeadlineLocal.Date.Add(destinationClosingTime);
-
-    DateTime deliveryDeadlineUtc = TimeZoneInfo.ConvertTimeToUtc(
-        deliveryDeadlineLocal, destinationTimeZone);
-
     // ================ 07 - Delivery Validation ================ \\
-
-    DateTime currentDateTimeUtc = new DateTime(
-        2026, 12, 24, 15, 0, 0, DateTimeKind.Utc);
 
     bool isDelivered;
 
@@ -409,14 +448,22 @@ while (true)
 
     while (true)
     {
-        Console.Write("Delivered? (Y/N): ");
+        if (!TryReadInput("Delivered? (Y/N): ", out string deliveryChoice))
+        {
+            PrintDailySummary();
+            return;
+        }
 
-        string deliveryChoice = (Console.ReadLine() ?? string.Empty)
-            .Trim()
-            .ToUpperInvariant();
+        deliveryChoice = deliveryChoice.ToUpperInvariant();
 
         if (deliveryChoice == "Y" || deliveryChoice == "N")
         {
+            if (deliveryChoice == "Y" && dispatchDateTimeUtc > currentDateTimeUtc)
+            {
+                Console.WriteLine("Delivery time is not possible.");
+                continue;
+            }
+
             isDelivered = deliveryChoice == "Y";
             break;
         }
@@ -424,15 +471,16 @@ while (true)
         Console.WriteLine("Invalid choice. Enter Y or N.");
     }
 
-
     if (isDelivered)
     {
         while (true)
         {
-            Console.Write("Actual delivery (yyyy-MM-dd HH:mm): ");
-
-            string deliveryDateTimeInput =
-                (Console.ReadLine() ?? string.Empty).Trim();
+            if (!TryReadInput("Actual delivery (yyyy-MM-dd HH:mm): ",
+                    out string deliveryDateTimeInput))
+            {
+                PrintDailySummary();
+                return;
+            }
 
             if (!DateTime.TryParseExact(
                     deliveryDateTimeInput,
@@ -457,9 +505,12 @@ while (true)
                 continue;
             }
 
-            DateTime parsedDeliveryDateTimeUtc =
-                TimeZoneInfo.ConvertTimeToUtc(
-                    parsedDeliveryDateTime, destinationTimeZone);
+            if (!TryConvertLocalToUtc(parsedDeliveryDateTime, destinationTimeZone,
+                    out DateTime parsedDeliveryDateTimeUtc))
+            {
+                Console.WriteLine("Delivery time is not possible.");
+                continue;
+            }
 
             if (parsedDeliveryDateTimeUtc < dispatchDateTimeUtc ||
                 parsedDeliveryDateTimeUtc > currentDateTimeUtc)
@@ -521,14 +572,12 @@ while (true)
         shipmentReport.AppendLine($"{label,-ReportLabelWidth} : {value}");
     }
 
-
     shipmentReport.AppendLine(reportSeparator);
 
     shipmentReport.AppendLine(
         reportTitle.PadLeft((ReportSeparatorWidth + reportTitle.Length) / 2));
 
     shipmentReport.AppendLine(reportSeparator);
-
 
     AppendReportLine("Reference", shipmentReference);
     AppendReportLine("Customer", customerName);
@@ -538,27 +587,26 @@ while (true)
     shipmentReport.AppendLine();
 
     AppendReportLine("Registered",
-        $"{registrationDateTime:yyyy-MM-dd HH:mm} ({originCenter})");
+        $"{FormatReportDateTime(registrationDateTime)} ({originCenter})");
 
     AppendReportLine("Dispatch",
-        $"{dispatchDateTimeLocal:yyyy-MM-dd HH:mm} ({originCenter})");
+        $"{FormatReportDateTime(dispatchDateTimeLocal)} ({originCenter})");
 
     AppendReportLine("Dispatch UTC",
-        $"{dispatchDateTimeUtc:yyyy-MM-dd HH:mm} UTC");
+        $"{FormatReportDateTime(dispatchDateTimeUtc)} UTC");
 
     AppendReportLine("Destination Time",
-        $"{destinationDispatchDateTime:yyyy-MM-dd HH:mm} ({destinationCenter})");
+        $"{FormatReportDateTime(destinationDispatchDateTime)} ({destinationCenter})");
 
     AppendReportLine("Deadline",
-        $"{deliveryDeadlineLocal:yyyy-MM-dd HH:mm} ({destinationCenter})");
+        $"{FormatReportDateTime(deliveryDeadlineLocal)} ({destinationCenter})");
 
     shipmentReport.AppendLine();
-
 
     if (actualDeliveryDateTimeLocal.HasValue)
     {
         AppendReportLine("Delivered",
-            $"{actualDeliveryDateTimeLocal.Value:yyyy-MM-dd HH:mm} ({destinationCenter})");
+            $"{FormatReportDateTime(actualDeliveryDateTimeLocal.Value)} ({destinationCenter})");
 
         if (tripTime.HasValue)
         {
@@ -612,21 +660,23 @@ while (true)
 
     if (tripTime.HasValue)
     {
-        totalTripMinutes += tripTime.Value.TotalMinutes;
+        totalTripMinutes += tripTime.Value.Ticks / TimeSpan.TicksPerMinute;
     }
 
-    
     // ================ 09 - Continue Processing ================ \\
 
     string processAnotherShipmentChoice;
 
     do
     {
-        Console.Write("Process another shipment? (Y/N): ");
+        if (!TryReadInput("Process another shipment? (Y/N): ",
+                out processAnotherShipmentChoice))
+        {
+            PrintDailySummary();
+            return;
+        }
 
-        processAnotherShipmentChoice = (Console.ReadLine() ?? string.Empty)
-            .Trim()
-            .ToUpperInvariant();
+        processAnotherShipmentChoice = processAnotherShipmentChoice.ToUpperInvariant();
 
         if (processAnotherShipmentChoice != "Y" &&
             processAnotherShipmentChoice != "N")
@@ -641,61 +691,128 @@ while (true)
     {
         break;
     }
-
 }
 
-// ================ 09 - Daily Summary Output ================ \\
+PrintDailySummary();
 
-dailyShipmentSummary.Insert(
-    0, $"SHIPMENTS TODAY: {totalShipments}{Environment.NewLine}");
+// ================ Input Handling ================ \\
 
-// ================ 09 - Average Trip Time ================ \\
-
-int deliveredShipmentCount =
-    deliveredOnTimeShipmentCount + deliveredLateShipmentCount;
-
-string averageTripTimeText = "N/A";
-
-if (deliveredShipmentCount > 0)
+bool TryReadInput(string prompt, out string input)
 {
-    double averageTripMinutes =
-        totalTripMinutes / deliveredShipmentCount;
+    Console.Write(prompt);
+    string? rawInput = Console.ReadLine();
 
-    TimeSpan averageTripTime =
-        TimeSpan.FromMinutes(averageTripMinutes);
+    if (rawInput is null)
+    {
+        input = string.Empty;
+        Console.WriteLine();
+        return false;
+    }
 
-    averageTripTimeText = FormatTripTime(averageTripTime);
+    input = rawInput.Trim();
+    return true;
 }
 
-// ================ 09 - Daily Statistics Output ================ \\
+// ================ 03 - Center Name Normalization ================ \\
 
-const int SummaryLabelWidth = 17;
+string NormalizeCenterName(string centerName)
+{
+    switch (centerName.ToUpperInvariant())
+    {
+        case "BERLIN":
+            return "Berlin";
+        case "CAIRO":
+            return "Cairo";
+        case "DUBAI":
+            return "Dubai";
+        default:
+            return string.Empty;
+    }
+}
 
-dailyShipmentSummary.AppendLine();
+// ================ 04 - Center Time Zone ================ \\
 
-dailyShipmentSummary.AppendLine(
-    $"{"Scheduled",-SummaryLabelWidth} : {scheduledShipmentCount}");
+TimeZoneInfo GetCenterTimeZone(string centerName)
+{
+    switch (centerName)
+    {
+        case "Cairo":
+            return cairoTimeZone;
+        case "Dubai":
+            return dubaiTimeZone;
+        default: // Berlin (validated in Task 03)
+            return berlinTimeZone;
+    }
+}
 
-dailyShipmentSummary.AppendLine(
-    $"{"In Transit",-SummaryLabelWidth} : {inTransitShipmentCount}");
+// ================ 04 - Safe Time Zone Conversion ================ \\
 
-dailyShipmentSummary.AppendLine(
-    $"{"Overdue",-SummaryLabelWidth} : {overdueShipmentCount}");
+bool TryConvertLocalToUtc(DateTime localDateTime, TimeZoneInfo timeZone,
+    out DateTime utcDateTime)
+{
+    utcDateTime = default;
 
-dailyShipmentSummary.AppendLine(
-    $"{"Delivered on Time",-SummaryLabelWidth} : {deliveredOnTimeShipmentCount}");
+    if (timeZone.IsInvalidTime(localDateTime) ||
+        timeZone.IsAmbiguousTime(localDateTime))
+    {
+        return false;
+    }
 
-dailyShipmentSummary.AppendLine(
-    $"{"Delivered Late",-SummaryLabelWidth} : {deliveredLateShipmentCount}");
+    long utcTicks = localDateTime.Ticks - timeZone.GetUtcOffset(localDateTime).Ticks;
 
-dailyShipmentSummary.AppendLine(
-    $"{"Average trip time",-SummaryLabelWidth} : {averageTripTimeText}");
+    if (utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks)
+    {
+        return false;
+    }
 
-Console.Write(dailyShipmentSummary.ToString());
+    utcDateTime = TimeZoneInfo.ConvertTimeToUtc(localDateTime, timeZone);
+    return utcDateTime.Ticks == utcTicks;
+}
 
-Console.Write(dailyShipmentSummary.ToString());
+bool TryConvertUtcToLocal(DateTime utcDateTime, TimeZoneInfo timeZone,
+    out DateTime localDateTime)
+{
+    localDateTime = default;
 
-// ================ 08 - Trip Time Formatting ================ \\
+    long localTicks = utcDateTime.Ticks + timeZone.GetUtcOffset(utcDateTime).Ticks;
+
+    if (localTicks < DateTime.MinValue.Ticks || localTicks > DateTime.MaxValue.Ticks)
+    {
+        return false;
+    }
+
+    localDateTime = TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, timeZone);
+    return localDateTime.Ticks == localTicks;
+}
+
+// ================ 05 - Working Day Validation ================ \\
+
+bool IsWorkingDay(string centerName, DayOfWeek dayOfWeek)
+{
+    switch (centerName)
+    {
+        case "Berlin":
+            return dayOfWeek != DayOfWeek.Saturday &&
+                   dayOfWeek != DayOfWeek.Sunday;
+
+        case "Cairo":
+            return dayOfWeek != DayOfWeek.Friday &&
+                   dayOfWeek != DayOfWeek.Saturday;
+
+        case "Dubai":
+            return dayOfWeek != DayOfWeek.Sunday;
+
+        default:
+            return false;
+    }
+}
+
+// ================ 08 - Report Formatting ================ \\
+
+string FormatReportDateTime(DateTime dateTime)
+{
+    return dateTime.ToString(RegistrationDateTimeFormat, CultureInfo.InvariantCulture);
+}
 
 string FormatTripTime(TimeSpan duration)
 {
@@ -706,4 +823,56 @@ string FormatTripTime(TimeSpan duration)
     return $"{duration.Days} {dayUnit}, " +
            $"{duration.Hours} {hourUnit}, " +
            $"{duration.Minutes} {minuteUnit}";
+}
+
+// ================ 09 - Daily Summary Output ================ \\
+
+void PrintDailySummary()
+{
+    dailyShipmentSummary.Insert(
+        0, $"SHIPMENTS TODAY: {totalShipments}{Environment.NewLine}");
+
+    // ================ 09 - Average Trip Time ================ \\
+
+    int deliveredShipmentCount =
+        deliveredOnTimeShipmentCount + deliveredLateShipmentCount;
+
+    string averageTripTimeText = "N/A";
+
+    if (deliveredShipmentCount > 0)
+    {
+        long averageTripMinutes =
+            totalTripMinutes / deliveredShipmentCount;
+
+        TimeSpan averageTripTime =
+            TimeSpan.FromMinutes(averageTripMinutes);
+
+        averageTripTimeText = FormatTripTime(averageTripTime);
+    }
+
+    // ================ 09 - Daily Statistics Output ================ \\
+
+    const int SummaryLabelWidth = 17;
+
+    dailyShipmentSummary.AppendLine();
+
+    dailyShipmentSummary.AppendLine(
+        $"{"Scheduled",-SummaryLabelWidth} : {scheduledShipmentCount}");
+
+    dailyShipmentSummary.AppendLine(
+        $"{"In Transit",-SummaryLabelWidth} : {inTransitShipmentCount}");
+
+    dailyShipmentSummary.AppendLine(
+        $"{"Overdue",-SummaryLabelWidth} : {overdueShipmentCount}");
+
+    dailyShipmentSummary.AppendLine(
+        $"{"Delivered on Time",-SummaryLabelWidth} : {deliveredOnTimeShipmentCount}");
+
+    dailyShipmentSummary.AppendLine(
+        $"{"Delivered Late",-SummaryLabelWidth} : {deliveredLateShipmentCount}");
+
+    dailyShipmentSummary.AppendLine(
+        $"{"Average trip time",-SummaryLabelWidth} : {averageTripTimeText}");
+
+    Console.Write(dailyShipmentSummary.ToString());
 }
