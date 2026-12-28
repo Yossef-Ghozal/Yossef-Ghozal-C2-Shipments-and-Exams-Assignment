@@ -488,3 +488,85 @@ else
 {
     shipmentStatus = "Overdue";
 }
+
+// ================ 08 - Shipment Report ================ \\
+
+const int ReportLabelWidth = 16;
+const int ReportSeparatorWidth = 40;
+
+StringBuilder shipmentReport = new StringBuilder();
+
+string reportSeparator = new string('=', ReportSeparatorWidth);
+string reportTitle = "SHIPMENT REPORT";
+
+string FormatTripTime(TimeSpan duration)
+{
+    string dayUnit = duration.Days == 1 ? "day" : "days";
+    string hourUnit = duration.Hours == 1 ? "hour" : "hours";
+    string minuteUnit = duration.Minutes == 1 ? "minute" : "minutes";
+
+    return $"{duration.Days} {dayUnit}, " +
+           $"{duration.Hours} {hourUnit}, " +
+           $"{duration.Minutes} {minuteUnit}";
+}
+
+void AppendReportLine(string label, string value)
+{
+    shipmentReport.AppendLine($"{label,-ReportLabelWidth} : {value}");
+}
+
+
+shipmentReport.AppendLine(reportSeparator);
+
+shipmentReport.AppendLine(
+    reportTitle.PadLeft((ReportSeparatorWidth + reportTitle.Length) / 2));
+
+shipmentReport.AppendLine(reportSeparator);
+
+
+AppendReportLine("Reference", shipmentReference);
+AppendReportLine("Customer", customerName);
+AppendReportLine("Route", $"{originCenter} to {destinationCenter}");
+AppendReportLine("Category", shipmentCategory);
+
+shipmentReport.AppendLine();
+
+AppendReportLine("Registered",
+    $"{registrationDateTime:yyyy-MM-dd HH:mm} ({originCenter})");
+
+AppendReportLine("Dispatch",
+    $"{dispatchDateTimeLocal:yyyy-MM-dd HH:mm} ({originCenter})");
+
+AppendReportLine("Dispatch UTC",
+    $"{dispatchDateTimeUtc:yyyy-MM-dd HH:mm} UTC");
+
+AppendReportLine("Destination Time",
+    $"{destinationDispatchDateTime:yyyy-MM-dd HH:mm} ({destinationCenter})");
+
+AppendReportLine("Deadline",
+    $"{deliveryDeadlineLocal:yyyy-MM-dd HH:mm} ({destinationCenter})");
+
+shipmentReport.AppendLine();
+
+
+if (actualDeliveryDateTimeLocal.HasValue)
+{
+    AppendReportLine("Delivered",
+        $"{actualDeliveryDateTimeLocal.Value:yyyy-MM-dd HH:mm} ({destinationCenter})");
+
+    if (tripTime.HasValue)
+    {
+        AppendReportLine("Trip Time", FormatTripTime(tripTime.Value));
+    }
+}
+else
+{
+    AppendReportLine("Delivered", "not delivered yet");
+}
+
+AppendReportLine("Status", shipmentStatus);
+
+shipmentReport.AppendLine(reportSeparator);
+
+Console.Write(shipmentReport.ToString());
+
