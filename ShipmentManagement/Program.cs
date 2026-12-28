@@ -4,7 +4,15 @@ using System.Globalization;
 // ================ 09 - Daily Summary Variables ================ \\
 
 StringBuilder dailyShipmentSummary = new StringBuilder();
+
 int totalShipments = 0;
+int scheduledShipmentCount = 0;
+int inTransitShipmentCount = 0;
+int overdueShipmentCount = 0;
+int deliveredOnTimeShipmentCount = 0;
+int deliveredLateShipmentCount = 0;
+
+double totalTripMinutes = 0;
 
 // ================ 09 - Shipment Processing Loop ================ \\
 
@@ -577,6 +585,37 @@ while (true)
         $"{customerName} | {originCenter} to {destinationCenter} | " +
         $"{shipmentStatus}");
 
+    // ================ 09 - Shipment Statistics ================ \\
+
+    switch (shipmentStatus)
+    {
+        case "Scheduled":
+            scheduledShipmentCount++;
+            break;
+
+        case "In Transit":
+            inTransitShipmentCount++;
+            break;
+
+        case "Overdue":
+            overdueShipmentCount++;
+            break;
+
+        case "Delivered on Time":
+            deliveredOnTimeShipmentCount++;
+            break;
+
+        case "Delivered Late":
+            deliveredLateShipmentCount++;
+            break;
+    }
+
+    if (tripTime.HasValue)
+    {
+        totalTripMinutes += tripTime.Value.TotalMinutes;
+    }
+
+    
     // ================ 09 - Continue Processing ================ \\
 
     string processAnotherShipmentChoice;
@@ -609,6 +648,50 @@ while (true)
 
 dailyShipmentSummary.Insert(
     0, $"SHIPMENTS TODAY: {totalShipments}{Environment.NewLine}");
+
+// ================ 09 - Average Trip Time ================ \\
+
+int deliveredShipmentCount =
+    deliveredOnTimeShipmentCount + deliveredLateShipmentCount;
+
+string averageTripTimeText = "N/A";
+
+if (deliveredShipmentCount > 0)
+{
+    double averageTripMinutes =
+        totalTripMinutes / deliveredShipmentCount;
+
+    TimeSpan averageTripTime =
+        TimeSpan.FromMinutes(averageTripMinutes);
+
+    averageTripTimeText = FormatTripTime(averageTripTime);
+}
+
+// ================ 09 - Daily Statistics Output ================ \\
+
+const int SummaryLabelWidth = 17;
+
+dailyShipmentSummary.AppendLine();
+
+dailyShipmentSummary.AppendLine(
+    $"{"Scheduled",-SummaryLabelWidth} : {scheduledShipmentCount}");
+
+dailyShipmentSummary.AppendLine(
+    $"{"In Transit",-SummaryLabelWidth} : {inTransitShipmentCount}");
+
+dailyShipmentSummary.AppendLine(
+    $"{"Overdue",-SummaryLabelWidth} : {overdueShipmentCount}");
+
+dailyShipmentSummary.AppendLine(
+    $"{"Delivered on Time",-SummaryLabelWidth} : {deliveredOnTimeShipmentCount}");
+
+dailyShipmentSummary.AppendLine(
+    $"{"Delivered Late",-SummaryLabelWidth} : {deliveredLateShipmentCount}");
+
+dailyShipmentSummary.AppendLine(
+    $"{"Average trip time",-SummaryLabelWidth} : {averageTripTimeText}");
+
+Console.Write(dailyShipmentSummary.ToString());
 
 Console.Write(dailyShipmentSummary.ToString());
 
