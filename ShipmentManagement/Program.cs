@@ -457,3 +457,34 @@ if (isDelivered)
         break;
     }
 }
+
+// ================ 07 - Shipment Status and Trip Time ================ \\
+
+string shipmentStatus;
+TimeSpan? tripTime = null;
+
+if (actualDeliveryDateTimeUtc.HasValue)
+{
+    if (actualDeliveryDateTimeUtc.Value <= deliveryDeadlineUtc)
+    {
+        shipmentStatus = "Delivered on Time";
+    }
+    else
+    {
+        shipmentStatus = "Delivered Late";
+    }
+
+    tripTime = actualDeliveryDateTimeUtc.Value - dispatchDateTimeUtc;
+}
+else if (currentDateTimeUtc < dispatchDateTimeUtc)
+{
+    shipmentStatus = "Scheduled";
+}
+else if (currentDateTimeUtc <= deliveryDeadlineUtc)
+{
+    shipmentStatus = "In Transit";
+}
+else
+{
+    shipmentStatus = "Overdue";
+}
