@@ -323,3 +323,39 @@ DateTime destinationDispatchDateTime =
     TimeZoneInfo.ConvertTimeFromUtc(
         dispatchDateTimeUtc, destinationTimeZone);
 
+// ================ 06 - Delivery Requirements ================ \\
+
+int requiredDeliveryDays;
+TimeSpan destinationClosingTime;
+
+switch (shipmentCategory)
+{
+    case "Express":
+        requiredDeliveryDays = 1;
+        break;
+
+    case "Standard":
+        requiredDeliveryDays = 3;
+        break;
+
+    default:
+        requiredDeliveryDays = 5;
+        break;
+}
+
+
+switch (destinationCenter)
+{
+    case "Cairo":
+        destinationClosingTime = TimeSpan.FromHours(16);
+        break;
+
+    case "Dubai":
+        destinationClosingTime = TimeSpan.FromHours(18);
+        break;
+
+    default:
+        destinationClosingTime = TimeSpan.FromHours(17);
+        break;
+}
+
