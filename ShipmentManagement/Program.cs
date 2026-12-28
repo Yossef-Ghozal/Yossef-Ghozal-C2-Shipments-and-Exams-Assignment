@@ -359,3 +359,24 @@ switch (destinationCenter)
         break;
 }
 
+// ================ 06 - Delivery Deadline Calculation ================ \\
+
+DateTime deliveryDeadlineLocal = destinationDispatchDateTime.Date;
+
+int countedWorkingDays = 0;
+
+while (countedWorkingDays < requiredDeliveryDays)
+{
+    deliveryDeadlineLocal = deliveryDeadlineLocal.AddDays(1);
+
+    if (IsWorkingDay(destinationCenter, deliveryDeadlineLocal.DayOfWeek))
+    {
+        countedWorkingDays++;
+    }
+}
+
+deliveryDeadlineLocal = deliveryDeadlineLocal.Date.Add(destinationClosingTime);
+
+DateTime deliveryDeadlineUtc = TimeZoneInfo.ConvertTimeToUtc(
+    deliveryDeadlineLocal, destinationTimeZone);
+
