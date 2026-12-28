@@ -309,3 +309,17 @@ else if (registrationDateTime.TimeOfDay < originOpeningTime)
     dispatchDateTimeLocal = registrationDateTime.Date.Add(originOpeningTime);
 }
 
+// ================ 05 - Dispatch Time Conversion ================ \\
+
+TimeZoneInfo destinationTimeZone =
+    TimeZoneInfo.FindSystemTimeZoneById(
+        GetCenterTimeZoneId(destinationCenter));
+
+DateTime dispatchDateTimeUtc =
+    TimeZoneInfo.ConvertTimeToUtc(
+        dispatchDateTimeLocal, originTimeZone);
+
+DateTime destinationDispatchDateTime =
+    TimeZoneInfo.ConvertTimeFromUtc(
+        dispatchDateTimeUtc, destinationTimeZone);
+
