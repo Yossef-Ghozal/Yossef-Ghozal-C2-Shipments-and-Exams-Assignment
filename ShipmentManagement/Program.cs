@@ -380,3 +380,80 @@ deliveryDeadlineLocal = deliveryDeadlineLocal.Date.Add(destinationClosingTime);
 DateTime deliveryDeadlineUtc = TimeZoneInfo.ConvertTimeToUtc(
     deliveryDeadlineLocal, destinationTimeZone);
 
+// ================ 07 - Delivery Validation ================ \\
+
+DateTime currentDateTimeUtc = new DateTime(
+    2026, 12, 24, 15, 0, 0, DateTimeKind.Utc);
+
+bool isDelivered;
+
+DateTime? actualDeliveryDateTimeLocal = null;
+DateTime? actualDeliveryDateTimeUtc = null;
+
+while (true)
+{
+    Console.Write("Delivered? (Y/N): ");
+
+    string deliveryChoice = (Console.ReadLine() ?? string.Empty)
+        .Trim()
+        .ToUpperInvariant();
+
+    if (deliveryChoice == "Y" || deliveryChoice == "N")
+    {
+        isDelivered = deliveryChoice == "Y";
+        break;
+    }
+
+    Console.WriteLine("Invalid choice. Enter Y or N.");
+}
+
+
+if (isDelivered)
+{
+    while (true)
+    {
+        Console.Write("Actual delivery (yyyy-MM-dd HH:mm): ");
+
+        string deliveryDateTimeInput =
+            (Console.ReadLine() ?? string.Empty).Trim();
+
+        if (!DateTime.TryParseExact(
+                deliveryDateTimeInput,
+                RegistrationDateTimeFormat,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateTime parsedDeliveryDateTime))
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        if (destinationTimeZone.IsInvalidTime(parsedDeliveryDateTime))
+        {
+            Console.WriteLine("This time does not exist. Enter another time.");
+            continue;
+        }
+
+        if (destinationTimeZone.IsAmbiguousTime(parsedDeliveryDateTime))
+        {
+            Console.WriteLine("This time happens twice. Enter another time.");
+            continue;
+        }
+
+        DateTime parsedDeliveryDateTimeUtc =
+            TimeZoneInfo.ConvertTimeToUtc(
+                parsedDeliveryDateTime, destinationTimeZone);
+
+        if (parsedDeliveryDateTimeUtc < dispatchDateTimeUtc ||
+            parsedDeliveryDateTimeUtc > currentDateTimeUtc)
+        {
+            Console.WriteLine("Delivery time is not possible.");
+            continue;
+        }
+
+        actualDeliveryDateTimeLocal = parsedDeliveryDateTime;
+        actualDeliveryDateTimeUtc = parsedDeliveryDateTimeUtc;
+
+        break;
+    }
+}
