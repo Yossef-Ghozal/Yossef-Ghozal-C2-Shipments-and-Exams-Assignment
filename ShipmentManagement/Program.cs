@@ -103,4 +103,77 @@ foreach (char character in customerName)
 
 customerName = normalizedCustomerName.ToString();
 
-Console.WriteLine($"{customerName}");
+// ================ 03 - Shipment Route ================ \\
+
+string originCenter;
+string destinationCenter;
+
+string NormalizeCenterName(string centerName)
+{
+    return centerName.Trim().ToUpperInvariant() switch
+    {
+        "BERLIN" => "Berlin",
+        "CAIRO" => "Cairo",
+        "DUBAI" => "Dubai",
+        _ => string.Empty
+    };
+}
+
+do
+{
+    Console.Write("Origin: ");
+
+    originCenter = NormalizeCenterName(Console.ReadLine() ?? string.Empty);
+
+    if (originCenter == string.Empty)
+    {
+        Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
+    }
+
+} while (originCenter == string.Empty);
+
+
+do
+{
+    Console.Write("Destination: ");
+
+    destinationCenter = NormalizeCenterName( Console.ReadLine() ?? string.Empty );
+
+    if (destinationCenter == string.Empty)
+    {
+        Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
+    }
+    else if (destinationCenter == originCenter)
+    {
+        Console.WriteLine("Destination must be different from origin.");
+    }
+
+} while (destinationCenter == string.Empty || destinationCenter == originCenter);
+
+// ================ 03 - Shipment Category ================ \\
+
+string shipmentCategory;
+
+do
+{
+    Console.Write("Category (Express / Standard / Heavy Cargo): ");
+
+    shipmentCategory = (Console.ReadLine() ?? string.Empty)
+        .Trim()
+        .ToUpperInvariant();
+
+    shipmentCategory = shipmentCategory switch
+    {
+        "EXPRESS" => "Express",
+        "STANDARD" => "Standard",
+        "HEAVY CARGO" => "Heavy Cargo",
+        _ => string.Empty
+    };
+
+    if (shipmentCategory == string.Empty)
+    {
+        Console.WriteLine("Unknown category.");
+    }
+
+} while (shipmentCategory == string.Empty);
+
