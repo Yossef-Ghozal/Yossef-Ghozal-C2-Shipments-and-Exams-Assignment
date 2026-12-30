@@ -165,6 +165,36 @@ AppendExamScheduleLine("Login closes",
 
 Console.Write(examScheduleReport.ToString());
 
+
+// ================ 12 - Candidate Name ================ \\
+
+string candidateFullName;
+bool isValidCandidateName;
+
+do
+{
+    if (!TryReadInput("Candidate full name: ",
+            out candidateFullName))
+    {
+        return;
+    }
+
+    isValidCandidateName = TryNormalizeCandidateName(
+        candidateFullName, out string normalizedCandidateName);
+
+    if (isValidCandidateName)
+    {
+        candidateFullName = normalizedCandidateName;
+    }
+    else
+    {
+        Console.WriteLine(
+            "Invalid name. Enter first and last name, letters only.");
+    }
+
+} while (!isValidCandidateName);
+
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
@@ -366,4 +396,123 @@ bool IsValidAnswerKey(string answerKey)
     }
 
     return true;
+}
+
+
+// ================ 12 - Candidate Name Normalization ================ \\
+
+bool TryNormalizeCandidateName(string candidateName,
+    out string normalizedName)
+{
+    const int MinimumNameWords = 2;
+
+    normalizedName = string.Empty;
+
+    StringBuilder nameBuilder = new StringBuilder();
+
+    int wordCount = 0;
+    bool isStartOfWord = true;
+
+    foreach (char character in candidateName)
+    {
+        if (character == ' ')
+        {
+            isStartOfWord = true;
+            continue;
+        }
+
+        if (!char.IsLetter(character))
+        {
+            return false;
+        }
+
+        if (isStartOfWord)
+        {
+            if (nameBuilder.Length > 0)
+            {
+                nameBuilder.Append(' ');
+            }
+
+            nameBuilder.Append(char.ToUpperInvariant(character));
+
+            wordCount++;
+            isStartOfWord = false;
+        }
+        else
+        {
+            nameBuilder.Append(char.ToLowerInvariant(character));
+        }
+    }
+
+    if (wordCount < MinimumNameWords)
+    {
+        return false;
+    }
+
+    normalizedName = nameBuilder.ToString();
+
+    return true;
+}
+
+
+// ================ 12 - Candidate Location ================ \\
+
+const int MinimumLocationChoice = 1;
+const int MaximumLocationChoice = 4;
+
+int candidateLocationChoice;
+bool isValidCandidateLocation;
+
+do
+{
+    if (!TryReadInput(
+            "Location (1 Germany, 2 Egypt, 3 UAE, 4 New York): ",
+            out string locationInput))
+    {
+        return;
+    }
+
+    isValidCandidateLocation =
+        int.TryParse(
+            locationInput,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out candidateLocationChoice) &&
+        candidateLocationChoice >= MinimumLocationChoice &&
+        candidateLocationChoice <= MaximumLocationChoice;
+
+    if (!isValidCandidateLocation)
+    {
+        Console.WriteLine(
+            "Invalid location. Enter a number from 1 to 4.");
+    }
+
+} while (!isValidCandidateLocation);
+
+// ================ 12 - Candidate Location Mapping ================ \\
+
+string candidateLocation;
+string candidateTimeZoneId;
+
+switch (candidateLocationChoice)
+{
+    case 2:
+        candidateLocation = "Egypt";
+        candidateTimeZoneId = "Africa/Cairo";
+        break;
+
+    case 3:
+        candidateLocation = "UAE";
+        candidateTimeZoneId = "Asia/Dubai";
+        break;
+
+    case 4:
+        candidateLocation = "New York";
+        candidateTimeZoneId = "America/New_York";
+        break;
+
+    default: // Germany (validated above)
+        candidateLocation = "Germany";
+        candidateTimeZoneId = "Europe/Berlin";
+        break;
 }
