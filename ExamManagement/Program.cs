@@ -194,6 +194,138 @@ do
 
 } while (!isValidCandidateName);
 
+// ================ 12 - Candidate Location ================ \\
+
+const int MinimumLocationChoice = 1;
+const int MaximumLocationChoice = 4;
+
+int candidateLocationChoice;
+bool isValidCandidateLocation;
+
+do
+{
+    if (!TryReadInput(
+            "Location (1 Germany, 2 Egypt, 3 UAE, 4 New York): ",
+            out string locationInput))
+    {
+        return;
+    }
+
+    isValidCandidateLocation =
+        int.TryParse(
+            locationInput,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out candidateLocationChoice) &&
+        candidateLocationChoice >= MinimumLocationChoice &&
+        candidateLocationChoice <= MaximumLocationChoice;
+
+    if (!isValidCandidateLocation)
+    {
+        Console.WriteLine(
+            "Invalid location. Enter a number from 1 to 4.");
+    }
+
+} while (!isValidCandidateLocation);
+
+// ================ 12 - Candidate Location Mapping ================ \\
+
+string candidateLocation;
+string candidateTimeZoneId;
+
+switch (candidateLocationChoice)
+{
+    case 2:
+        candidateLocation = "Egypt";
+        candidateTimeZoneId = "Africa/Cairo";
+        break;
+
+    case 3:
+        candidateLocation = "UAE";
+        candidateTimeZoneId = "Asia/Dubai";
+        break;
+
+    case 4:
+        candidateLocation = "New York";
+        candidateTimeZoneId = "America/New_York";
+        break;
+
+    default: // Germany (validated above)
+        candidateLocation = "Germany";
+        candidateTimeZoneId = "Europe/Berlin";
+        break;
+}
+
+
+// ================ 12 - Candidate Time Zone Setup ================ \\
+
+TimeZoneInfo candidateTimeZone;
+
+try
+{
+    candidateTimeZone =
+        TimeZoneInfo.FindSystemTimeZoneById(candidateTimeZoneId);
+}
+catch (TimeZoneNotFoundException)
+{
+    Console.WriteLine("Required time zone data is not available on this system.");
+    return;
+}
+catch (InvalidTimeZoneException)
+{
+    Console.WriteLine("Required time zone data is invalid on this system.");
+    return;
+}
+catch (System.Security.SecurityException)
+{
+    Console.WriteLine("Access to required time zone data is denied.");
+    return;
+}
+
+
+// ================ 12 - Candidate Local Exam Times ================ \\
+
+if (!TryConvertUtcToLocal(examStartUtc, candidateTimeZone,
+        out DateTime candidateExamStartLocal) ||
+    !TryConvertUtcToLocal(examEndUtc, candidateTimeZone,
+        out DateTime candidateExamEndLocal))
+{
+    Console.WriteLine("Invalid date or time.");
+    return;
+}
+
+TimeSpan candidateExamStartOffset =
+    candidateTimeZone.GetUtcOffset(examStartUtc);
+
+TimeSpan candidateExamEndOffset =
+    candidateTimeZone.GetUtcOffset(examEndUtc);
+
+DateTimeOffset candidateExamStart = new DateTimeOffset(
+    DateTime.SpecifyKind(
+        candidateExamStartLocal, DateTimeKind.Unspecified),
+    candidateExamStartOffset);
+
+DateTimeOffset candidateExamEnd = new DateTimeOffset(
+    DateTime.SpecifyKind(
+        candidateExamEndLocal, DateTimeKind.Unspecified),
+    candidateExamEndOffset);
+
+
+// ================ 12 - Candidate Exam Schedule Output ================ \\
+
+const int CandidateScheduleLabelWidth = 16;
+
+StringBuilder candidateScheduleReport = new StringBuilder();
+
+candidateScheduleReport.AppendLine(
+    $"{"Local exam start",-CandidateScheduleLabelWidth}: " +
+    FormatLocalExamDateTime(candidateExamStart));
+
+candidateScheduleReport.AppendLine(
+    $"{"Local exam end",-CandidateScheduleLabelWidth}: " +
+    FormatLocalExamDateTime(candidateExamEnd));
+
+Console.Write(candidateScheduleReport.ToString());
 
 // ================ Input Handling ================ \\
 
@@ -454,65 +586,13 @@ bool TryNormalizeCandidateName(string candidateName,
     return true;
 }
 
+// ================ 12 - Local Exam Date and Time Formatting ================ \\
 
-// ================ 12 - Candidate Location ================ \\
-
-const int MinimumLocationChoice = 1;
-const int MaximumLocationChoice = 4;
-
-int candidateLocationChoice;
-bool isValidCandidateLocation;
-
-do
+string FormatLocalExamDateTime(DateTimeOffset dateTime)
 {
-    if (!TryReadInput(
-            "Location (1 Germany, 2 Egypt, 3 UAE, 4 New York): ",
-            out string locationInput))
-    {
-        return;
-    }
+    const string LocalExamDateTimeFormat = "yyyy-MM-dd HH:mm zzz";
 
-    isValidCandidateLocation =
-        int.TryParse(
-            locationInput,
-            NumberStyles.Integer,
-            CultureInfo.InvariantCulture,
-            out candidateLocationChoice) &&
-        candidateLocationChoice >= MinimumLocationChoice &&
-        candidateLocationChoice <= MaximumLocationChoice;
-
-    if (!isValidCandidateLocation)
-    {
-        Console.WriteLine(
-            "Invalid location. Enter a number from 1 to 4.");
-    }
-
-} while (!isValidCandidateLocation);
-
-// ================ 12 - Candidate Location Mapping ================ \\
-
-string candidateLocation;
-string candidateTimeZoneId;
-
-switch (candidateLocationChoice)
-{
-    case 2:
-        candidateLocation = "Egypt";
-        candidateTimeZoneId = "Africa/Cairo";
-        break;
-
-    case 3:
-        candidateLocation = "UAE";
-        candidateTimeZoneId = "Asia/Dubai";
-        break;
-
-    case 4:
-        candidateLocation = "New York";
-        candidateTimeZoneId = "America/New_York";
-        break;
-
-    default: // Germany (validated above)
-        candidateLocation = "Germany";
-        candidateTimeZoneId = "Europe/Berlin";
-        break;
+    return dateTime.ToString(
+        LocalExamDateTimeFormat,
+        CultureInfo.InvariantCulture);
 }
