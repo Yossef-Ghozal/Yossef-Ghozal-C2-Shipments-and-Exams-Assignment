@@ -327,6 +327,16 @@ candidateScheduleReport.AppendLine(
 
 Console.Write(candidateScheduleReport.ToString());
 
+
+// ================ 13 - Candidate Login Time ================ \\
+
+if (!TryReadCandidateDateTime(
+        "Local login time (yyyy-MM-dd HH:mm): ",
+        candidateTimeZone, out DateTime candidateLoginUtc))
+{
+    return;
+}
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
@@ -596,3 +606,55 @@ string FormatLocalExamDateTime(DateTimeOffset dateTime)
         LocalExamDateTimeFormat,
         CultureInfo.InvariantCulture);
 }
+
+
+// ================ 13 - Candidate Date and Time Validation ================ \\
+
+bool TryReadCandidateDateTime(string prompt,
+    TimeZoneInfo timeZone, out DateTime utcDateTime)
+{
+    utcDateTime = default;
+
+    while (true)
+    {
+        if (!TryReadInput(prompt, out string dateTimeInput))
+        {
+            return false;
+        }
+
+        bool isValidDateTime = DateTime.TryParseExact(
+            dateTimeInput,
+            ExamDateTimeFormat,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out DateTime localDateTime);
+
+        if (!isValidDateTime)
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        if (timeZone.IsInvalidTime(localDateTime))
+        {
+            Console.WriteLine("This time does not exist. Enter another time.");
+            continue;
+        }
+
+        if (timeZone.IsAmbiguousTime(localDateTime))
+        {
+            Console.WriteLine("This time happens twice. Enter another time.");
+            continue;
+        }
+
+        if (!TryConvertLocalToUtc(localDateTime, timeZone,
+                out utcDateTime))
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        return true;
+    }
+}
+
