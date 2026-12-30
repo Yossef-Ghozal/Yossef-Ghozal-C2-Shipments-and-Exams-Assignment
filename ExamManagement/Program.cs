@@ -337,6 +337,61 @@ if (!TryReadCandidateDateTime(
     return;
 }
 
+// ================ 13 - Candidate Login Eligibility ================ \\
+
+bool isLoginAccepted = true;
+
+string loginStatus;
+
+DateTime candidateStartUtc = examStartUtc;
+
+if (candidateLoginUtc < loginOpeningTimeUtc)
+{
+    loginStatus = "Rejected: too early";
+    isLoginAccepted = false;
+}
+else if (candidateLoginUtc > loginClosingTimeUtc ||
+         candidateLoginUtc > examEndUtc)
+{
+    loginStatus = "Rejected: too late";
+    isLoginAccepted = false;
+}
+else if (candidateLoginUtc < examStartUtc)
+{
+    TimeSpan waitingTime =
+        examStartUtc - candidateLoginUtc;
+
+    loginStatus =
+        $"Accepted, wait {FormatMinutes(waitingTime)}";
+}
+else if (candidateLoginUtc == examStartUtc)
+{
+    loginStatus = "Accepted on time";
+}
+else
+{
+    TimeSpan lateTime =
+        candidateLoginUtc - examStartUtc;
+
+    candidateStartUtc = candidateLoginUtc;
+
+    loginStatus =
+        $"Accepted late by {FormatMinutes(lateTime)}";
+}
+
+Console.WriteLine(loginStatus);
+
+// ================ 13 - Available Exam Time ================ \\
+
+if (isLoginAccepted)
+{
+    TimeSpan availableExamTime =
+        examEndUtc - candidateStartUtc;
+
+    Console.WriteLine(
+        $"Available exam time: {FormatMinutes(availableExamTime)}");
+}
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
@@ -658,3 +713,15 @@ bool TryReadCandidateDateTime(string prompt,
     }
 }
 
+// ================ 13 - Minutes Formatting ================ \\
+
+string FormatMinutes(TimeSpan duration)
+{
+    long totalMinutes =
+        duration.Ticks / TimeSpan.TicksPerMinute;
+
+    string minuteUnit =
+        totalMinutes == 1 ? "minute" : "minutes";
+
+    return $"{totalMinutes} {minuteUnit}";
+}
