@@ -104,6 +104,17 @@ while (true)
     break;
 }
 
+
+// ================ 11 - Answer Key Input ================ \\
+
+if (!TryReadInput("Answer key: ", out string answerKey))
+{
+    return;
+}
+
+answerKey = NormalizeAnswerText(answerKey);
+
+
 // ================ 10 - Official Exam Times ================ \\
 
 const int ExamReportLabelWidth = 17;
@@ -305,4 +316,14 @@ string FormatExamDateTime(DateTime dateTime)
     return dateTime.ToString(
         ExamDateTimeFormat,
         CultureInfo.InvariantCulture);
+}
+
+
+// ================ 11 - Answer Text Normalization ================ \\
+
+string NormalizeAnswerText(string answerText)
+{
+    return answerText
+        .Replace(" ", string.Empty)
+        .ToUpperInvariant();
 }
