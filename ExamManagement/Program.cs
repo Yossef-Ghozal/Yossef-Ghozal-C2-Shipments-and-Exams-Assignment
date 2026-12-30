@@ -471,6 +471,9 @@ for (int answerIndex = 0;
     }
 }
 
+decimal examScore = correctAnswerCount * 100m / numberOfQuestions;
+string examGrade = GetExamGrade(examScore);
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
@@ -825,4 +828,31 @@ bool IsValidCandidateAnswers(string candidateAnswers,
     }
 
     return true;
+}
+
+// ================ 15 - Exam Grade Classification ================ \\
+
+string GetExamGrade(decimal score)
+{
+    if (score >= 90)
+    {
+        return "Excellent";
+    }
+
+    if (score >= 80)
+    {
+        return "Very Good";
+    }
+
+    if (score >= 70)
+    {
+        return "Good";
+    }
+
+    if (score >= 60)
+    {
+        return "Pass";
+    }
+
+    return "Fail";
 }
