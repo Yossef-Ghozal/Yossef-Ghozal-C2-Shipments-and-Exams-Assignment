@@ -1,6 +1,7 @@
 ﻿#nullable enable
 
 using System;
+using System.Text;
 using System.Globalization;
 
 // ================ 10 - Exam Time Zone Setup ================ \\
@@ -48,14 +49,90 @@ do
 
 } while (examTitle.Length == 0);
 
+
 // ================ 10 - Exam Configuration ================ \\
 
-if (!TryReadExamStart(out DateTime examStartLocal,
-        out DateTime examStartUtc) ||
-    !TryReadExamDuration(out int examDurationMinutes))
+const int LoginOpeningMinutesBeforeStart = 30;
+const int LoginClosingMinutesAfterStart = 15;
+
+DateTime examStartLocal;
+DateTime examStartUtc;
+
+DateTime examEndLocal;
+DateTime examEndUtc;
+
+DateTime loginOpeningTimeUtc;
+DateTime loginClosingTimeUtc;
+
+int examDurationMinutes;
+
+while (true)
 {
-    return;
+    if (!TryReadExamStart(out examStartLocal,
+            out examStartUtc) ||
+        !TryReadExamDuration(out examDurationMinutes))
+    {
+        return;
+    }
+
+    // ================ 10 - Exam Schedule Calculation ================ \\
+
+    try
+    {
+        examEndUtc =
+            examStartUtc.AddMinutes(examDurationMinutes);
+
+        loginOpeningTimeUtc =
+            examStartUtc.AddMinutes(-LoginOpeningMinutesBeforeStart);
+
+        loginClosingTimeUtc =
+            examStartUtc.AddMinutes(LoginClosingMinutesAfterStart);
+    }
+    catch (ArgumentOutOfRangeException)
+    {
+        Console.WriteLine("Invalid date or time.");
+        continue;
+    }
+
+    if (!TryConvertUtcToLocal(examEndUtc, germanyTimeZone,
+            out examEndLocal))
+    {
+        Console.WriteLine("Invalid date or time.");
+        continue;
+    }
+
+    break;
 }
+
+// ================ 10 - Official Exam Times ================ \\
+
+const int ExamReportLabelWidth = 17;
+
+StringBuilder examScheduleReport = new StringBuilder();
+
+void AppendExamScheduleLine(string label, string value)
+{
+    examScheduleReport.AppendLine(
+        $"{label,-ExamReportLabelWidth} : {value}");
+}
+
+AppendExamScheduleLine("Exam", examTitle);
+
+AppendExamScheduleLine("Germany",
+    $"{FormatExamDateTime(examStartLocal)} to " +
+    $"{FormatExamDateTime(examEndLocal)}");
+
+AppendExamScheduleLine("UTC",
+    $"{FormatExamDateTime(examStartUtc)} to " +
+    $"{FormatExamDateTime(examEndUtc)}");
+
+AppendExamScheduleLine("Login opens",
+    $"{FormatExamDateTime(loginOpeningTimeUtc)} UTC");
+
+AppendExamScheduleLine("Login closes",
+    $"{FormatExamDateTime(loginClosingTimeUtc)} UTC");
+
+Console.Write(examScheduleReport.ToString());
 
 // ================ Input Handling ================ \\
 
@@ -196,4 +273,36 @@ bool TryConvertLocalToUtc(DateTime localDateTime,
         TimeZoneInfo.ConvertTimeToUtc(localDateTime, timeZone);
 
     return utcDateTime.Ticks == utcTicks;
+}
+
+
+// ================ 10 - Safe UTC to Local Conversion ================ \\
+
+bool TryConvertUtcToLocal(DateTime utcDateTime,
+    TimeZoneInfo timeZone, out DateTime localDateTime)
+{
+    localDateTime = default;
+
+    long localTicks =
+        utcDateTime.Ticks + timeZone.GetUtcOffset(utcDateTime).Ticks;
+
+    if (localTicks < DateTime.MinValue.Ticks ||
+        localTicks > DateTime.MaxValue.Ticks)
+    {
+        return false;
+    }
+
+    localDateTime =
+        TimeZoneInfo.ConvertTimeFromUtc(utcDateTime, timeZone);
+
+    return localDateTime.Ticks == localTicks;
+}
+
+// ================ 10 - Exam Date and Time Formatting ================ \\
+
+string FormatExamDateTime(DateTime dateTime)
+{
+    return dateTime.ToString(
+        ExamDateTimeFormat,
+        CultureInfo.InvariantCulture);
 }
