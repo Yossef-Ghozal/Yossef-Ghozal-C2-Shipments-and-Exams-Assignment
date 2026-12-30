@@ -327,6 +327,71 @@ candidateScheduleReport.AppendLine(
 
 Console.Write(candidateScheduleReport.ToString());
 
+
+// ================ 13 - Candidate Login Time ================ \\
+
+if (!TryReadCandidateDateTime(
+        "Local login time (yyyy-MM-dd HH:mm): ",
+        candidateTimeZone, out DateTime candidateLoginUtc))
+{
+    return;
+}
+
+// ================ 13 - Candidate Login Eligibility ================ \\
+
+bool isLoginAccepted = true;
+
+string loginStatus;
+
+DateTime candidateStartUtc = examStartUtc;
+
+if (candidateLoginUtc < loginOpeningTimeUtc)
+{
+    loginStatus = "Rejected: too early";
+    isLoginAccepted = false;
+}
+else if (candidateLoginUtc > loginClosingTimeUtc ||
+         candidateLoginUtc > examEndUtc)
+{
+    loginStatus = "Rejected: too late";
+    isLoginAccepted = false;
+}
+else if (candidateLoginUtc < examStartUtc)
+{
+    TimeSpan waitingTime =
+        examStartUtc - candidateLoginUtc;
+
+    loginStatus =
+        $"Accepted, wait {FormatMinutes(waitingTime)}";
+}
+else if (candidateLoginUtc == examStartUtc)
+{
+    loginStatus = "Accepted on time";
+}
+else
+{
+    TimeSpan lateTime =
+        candidateLoginUtc - examStartUtc;
+
+    candidateStartUtc = candidateLoginUtc;
+
+    loginStatus =
+        $"Accepted late by {FormatMinutes(lateTime)}";
+}
+
+Console.WriteLine(loginStatus);
+
+// ================ 13 - Available Exam Time ================ \\
+
+if (isLoginAccepted)
+{
+    TimeSpan availableExamTime =
+        examEndUtc - candidateStartUtc;
+
+    Console.WriteLine(
+        $"Available exam time: {FormatMinutes(availableExamTime)}");
+}
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
@@ -595,4 +660,68 @@ string FormatLocalExamDateTime(DateTimeOffset dateTime)
     return dateTime.ToString(
         LocalExamDateTimeFormat,
         CultureInfo.InvariantCulture);
+}
+
+
+// ================ 13 - Candidate Date and Time Validation ================ \\
+
+bool TryReadCandidateDateTime(string prompt,
+    TimeZoneInfo timeZone, out DateTime utcDateTime)
+{
+    utcDateTime = default;
+
+    while (true)
+    {
+        if (!TryReadInput(prompt, out string dateTimeInput))
+        {
+            return false;
+        }
+
+        bool isValidDateTime = DateTime.TryParseExact(
+            dateTimeInput,
+            ExamDateTimeFormat,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out DateTime localDateTime);
+
+        if (!isValidDateTime)
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        if (timeZone.IsInvalidTime(localDateTime))
+        {
+            Console.WriteLine("This time does not exist. Enter another time.");
+            continue;
+        }
+
+        if (timeZone.IsAmbiguousTime(localDateTime))
+        {
+            Console.WriteLine("This time happens twice. Enter another time.");
+            continue;
+        }
+
+        if (!TryConvertLocalToUtc(localDateTime, timeZone,
+                out utcDateTime))
+        {
+            Console.WriteLine("Invalid date or time.");
+            continue;
+        }
+
+        return true;
+    }
+}
+
+// ================ 13 - Minutes Formatting ================ \\
+
+string FormatMinutes(TimeSpan duration)
+{
+    long totalMinutes =
+        duration.Ticks / TimeSpan.TicksPerMinute;
+
+    string minuteUnit =
+        totalMinutes == 1 ? "minute" : "minutes";
+
+    return $"{totalMinutes} {minuteUnit}";
 }
