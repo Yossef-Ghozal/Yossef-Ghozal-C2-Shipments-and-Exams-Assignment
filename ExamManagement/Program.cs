@@ -392,6 +392,31 @@ if (isLoginAccepted)
         $"Available exam time: {FormatMinutes(availableExamTime)}");
 }
 
+// ================ 14 - Submission Eligibility ================ \\
+
+if (!isLoginAccepted)
+{
+    return;
+}
+
+// ================ 14 - Candidate Submission Time ================ \\
+
+if (!TryReadCandidateDateTime(
+        "Local submission time (yyyy-MM-dd HH:mm): ",
+        candidateTimeZone, out DateTime candidateSubmissionUtc))
+{
+    return;
+}
+
+// ================ 14 - Submission Time Validation ================ \\
+
+if (candidateSubmissionUtc < candidateStartUtc ||
+    candidateSubmissionUtc > examEndUtc)
+{
+    Console.WriteLine("Submission rejected: outside the allowed time");
+    return;
+}
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
