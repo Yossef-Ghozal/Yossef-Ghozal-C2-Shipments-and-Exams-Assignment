@@ -105,14 +105,34 @@ while (true)
 }
 
 
-// ================ 11 - Answer Key Input ================ \\
 
-if (!TryReadInput("Answer key: ", out string answerKey))
+// ================ 11 - Answer Key Validation ================ \\
+
+string answerKey;
+bool isValidAnswerKey;
+
+do
 {
-    return;
-}
+    if (!TryReadInput("Answer key: ", out answerKey))
+    {
+        return;
+    }
 
-answerKey = NormalizeAnswerText(answerKey);
+    answerKey = NormalizeAnswerText(answerKey);
+
+    isValidAnswerKey = IsValidAnswerKey(answerKey);
+
+    if (!isValidAnswerKey)
+    {
+        Console.WriteLine(
+            "Invalid answer key. Use the letters A to D only.");
+    }
+
+} while (!isValidAnswerKey);
+
+// ================ 11 - Question Count ================ \\
+
+int numberOfQuestions = answerKey.Length;
 
 
 // ================ 10 - Official Exam Times ================ \\
@@ -326,4 +346,24 @@ string NormalizeAnswerText(string answerText)
     return answerText
         .Replace(" ", string.Empty)
         .ToUpperInvariant();
+}
+
+// ================ 11 - Answer Key Character Validation ================ \\
+
+bool IsValidAnswerKey(string answerKey)
+{
+    if (answerKey.Length == 0)
+    {
+        return false;
+    }
+
+    foreach (char answer in answerKey)
+    {
+        if (answer < 'A' || answer > 'D')
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
