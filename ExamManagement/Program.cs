@@ -474,6 +474,53 @@ for (int answerIndex = 0;
 decimal examScore = correctAnswerCount * 100m / numberOfQuestions;
 string examGrade = GetExamGrade(examScore);
 
+TimeSpan usedExamTime = candidateSubmissionUtc - candidateStartUtc;
+
+string usedExamTimeText = FormatMinutes(usedExamTime);
+string examScoreText = FormatExamScore(examScore);
+
+// ================ 16 - Exam Result Report ================ \\
+
+const int ResultLabelWidth = 14;
+const int ResultSeparatorWidth = 40;
+
+StringBuilder examResultReport = new StringBuilder();
+
+string resultSeparator = new string('=', ResultSeparatorWidth);
+string resultTitle = "EXAM RESULT";
+
+void AppendResultLine(string label, string value)
+{
+    examResultReport.AppendLine(
+        $"{label,-ResultLabelWidth} : {value}");
+}
+
+examResultReport.AppendLine(resultSeparator);
+
+examResultReport.AppendLine(
+    resultTitle.PadLeft(
+        (ResultSeparatorWidth + resultTitle.Length) / 2));
+
+examResultReport.AppendLine(resultSeparator);
+
+AppendResultLine("Candidate", candidateFullName);
+AppendResultLine("Exam", examTitle);
+AppendResultLine("Location", candidateLocation);
+AppendResultLine("Used time", usedExamTimeText);
+
+AppendResultLine("Answer key", answerKey);
+AppendResultLine("Your answers", candidateAnswers);
+AppendResultLine("Marking", markingLine.ToString());
+
+AppendResultLine("Correct", $"{correctAnswerCount} of {numberOfQuestions}");
+
+AppendResultLine("Score", examScoreText);
+AppendResultLine("Grade", examGrade);
+
+examResultReport.AppendLine(resultSeparator);
+
+Console.Write(examResultReport.ToString());
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
@@ -855,4 +902,11 @@ string GetExamGrade(decimal score)
     }
 
     return "Fail";
+}
+
+// ================ 16 - Exam Score Formatting ================ \\
+
+string FormatExamScore(decimal score)
+{
+    return $"{score.ToString("F2", CultureInfo.InvariantCulture)}%";
 }
