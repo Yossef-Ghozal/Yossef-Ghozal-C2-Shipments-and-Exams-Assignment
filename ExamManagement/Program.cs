@@ -133,7 +133,7 @@ int numberOfQuestions = answerKey.Length;
 
 // ================ 10 - Official Exam Times ================ \\
 
-const int ExamReportLabelWidth = 17;
+const int ExamReportLabelWidth = 12;
 
 StringBuilder examScheduleReport = new StringBuilder();
 
@@ -536,7 +536,7 @@ bool TryProcessCandidate()
 
     // ================ 16 - Exam Result Report ================ \\
 
-    const int ResultLabelWidth = 14;
+    const int ResultLabelWidth = 12;
     const int ResultSeparatorWidth = 40;
 
     StringBuilder examResultReport = new StringBuilder();
@@ -562,6 +562,8 @@ bool TryProcessCandidate()
     AppendResultLine("Exam", examTitle);
     AppendResultLine("Location", candidateLocation);
     AppendResultLine("Used time", usedExamTimeText);
+
+    examResultReport.AppendLine();
 
     AppendResultLine("Answer key", answerKey);
     AppendResultLine("Your answers", candidateAnswers);
