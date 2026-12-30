@@ -417,6 +417,32 @@ if (candidateSubmissionUtc < candidateStartUtc ||
     return;
 }
 
+// ================ 14 - Candidate Answers Validation ================ \\
+
+string candidateAnswers;
+bool isValidCandidateAnswers;
+
+do
+{
+    if (!TryReadInput("Answers (A-D, - for blank): ",
+            out candidateAnswers))
+    {
+        return;
+    }
+
+    candidateAnswers = NormalizeAnswerText(candidateAnswers);
+
+    isValidCandidateAnswers = IsValidCandidateAnswers(
+        candidateAnswers, numberOfQuestions);
+
+    if (!isValidCandidateAnswers)
+    {
+        Console.WriteLine(
+            "Invalid answers. Use A to D, or - for a blank.");
+    }
+
+} while (!isValidCandidateAnswers);
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
@@ -749,4 +775,26 @@ string FormatMinutes(TimeSpan duration)
         totalMinutes == 1 ? "minute" : "minutes";
 
     return $"{totalMinutes} {minuteUnit}";
+}
+
+
+// ================ 14 - Answer Character and Length Validation ================ \\
+
+bool IsValidCandidateAnswers(string candidateAnswers,
+    int numberOfQuestions)
+{
+    if (candidateAnswers.Length != numberOfQuestions)
+    {
+        return false;
+    }
+
+    foreach (char answer in candidateAnswers)
+    {
+        if (answer != '-' && (answer < 'A' || answer > 'D'))
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
