@@ -443,6 +443,34 @@ do
 
 } while (!isValidCandidateAnswers);
 
+// ================ 15 - Answer Marking ================ \\
+
+StringBuilder markingLine = new StringBuilder();
+
+int correctAnswerCount = 0;
+
+for (int answerIndex = 0;
+     answerIndex < numberOfQuestions;
+     answerIndex++)
+{
+    char candidateAnswer = candidateAnswers[answerIndex];
+    char correctAnswer = answerKey[answerIndex];
+
+    if (candidateAnswer == '-')
+    {
+        markingLine.Append('-');
+    }
+    else if (candidateAnswer == correctAnswer)
+    {
+        markingLine.Append('+');
+        correctAnswerCount++;
+    }
+    else
+    {
+        markingLine.Append('x');
+    }
+}
+
 // ================ Input Handling ================ \\
 
 bool TryReadInput(string prompt, out string input)
