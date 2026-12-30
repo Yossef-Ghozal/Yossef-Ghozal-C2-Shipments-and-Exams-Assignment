@@ -165,6 +165,9 @@ AppendExamScheduleLine("Login closes",
 
 Console.Write(examScheduleReport.ToString());
 
+// ================ 17 - Certificate Counter ================ \\
+
+int certificateCounter = 0;
 
 // ================ 12 - Candidate Name ================ \\
 
@@ -520,6 +523,14 @@ AppendResultLine("Grade", examGrade);
 examResultReport.AppendLine(resultSeparator);
 
 Console.Write(examResultReport.ToString());
+
+// ================ 17 - Certificate Eligibility ================ \\
+
+if (examGrade != "Fail")
+{
+    PrintCertificate(
+        candidateFullName, examGrade, candidateSubmissionUtc);
+}
 
 // ================ Input Handling ================ \\
 
@@ -909,4 +920,74 @@ string GetExamGrade(decimal score)
 string FormatExamScore(decimal score)
 {
     return $"{score.ToString("F2", CultureInfo.InvariantCulture)}%";
+}
+
+// ================ 17 - Certificate Generation ================ \\
+
+void PrintCertificate(string fullName, string grade,
+    DateTime submissionUtc)
+{
+    const int CertificateValidityYears = 2;
+
+    if (!TryConvertUtcToLocal(submissionUtc, germanyTimeZone,
+            out DateTime submissionInGermany) ||
+        submissionInGermany.Year >
+            DateTime.MaxValue.Year - CertificateValidityYears)
+    {
+        Console.WriteLine(
+            "Certificate date is outside the supported range.");
+        return;
+    }
+
+    DateTime certificateIssueDate = submissionInGermany.Date;
+
+    DateTime certificateExpiryDate =
+        certificateIssueDate.AddYears(CertificateValidityYears);
+    
+    int lastNameStartIndex = fullName.LastIndexOf(' ') + 1;
+
+    string candidateInitials =
+        $"{fullName[0]}{fullName[lastNameStartIndex]}";
+    
+    certificateCounter++;
+
+    string certificateDateCode =
+        certificateIssueDate.ToString(
+            "yyyyMMdd", CultureInfo.InvariantCulture);
+
+    string certificateSequence =
+        certificateCounter.ToString(
+            "D4", CultureInfo.InvariantCulture);
+
+    string certificateNumber =
+        $"CERT-{certificateDateCode}-" +
+        $"{candidateInitials}-{certificateSequence}";
+    
+    StringBuilder certificate = new StringBuilder();
+
+    certificate.AppendLine("Certificate {NUMBER}");
+
+    certificate.AppendLine(
+        "This certifies that {NAME} passed {EXAM}");
+
+    certificate.AppendLine(
+        "with grade {GRADE} on {DATE}. Valid until {EXPIRY}.");
+    
+    certificate.Replace("{NUMBER}", certificateNumber);
+
+    certificate.Replace("{NAME}", fullName);
+
+    certificate.Replace("{GRADE}", grade);
+
+    certificate.Replace("{DATE}",
+        certificateIssueDate.ToString(
+            "yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+    certificate.Replace("{EXPIRY}",
+        certificateExpiryDate.ToString(
+            "yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+    certificate.Replace("{EXAM}", examTitle);
+
+    Console.Write(certificate.ToString());
 }
